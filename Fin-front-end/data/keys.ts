@@ -1,0 +1,7 @@
+const keys = [
+    "KAF7-5A7A-4A5B-B4C5-A3D4E5F6G7H8",
+    "ABF7-5A7A-4A5B-Z6C5-A3D4E5F6G7H8",
+    "LD54-5A7A-4A5B-B4C5-A3D4E5F6G7H8",
+]
+
+export default keys;

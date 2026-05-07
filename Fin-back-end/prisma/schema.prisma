@@ -1,0 +1,445 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+
+model Role {
+  id          Int          @id @default(autoincrement())
+  tenantId    Int?
+  name        String      
+  permissions RolePermission[]
+  users       User[]
+}
+
+model Permission {
+  id   Int    @id @default(autoincrement())
+  tenantId Int?
+  name String 
+  roles RolePermission[]
+}
+
+model RolePermission {
+  roleId       Int
+  permissionId Int
+  tenantId     Int?
+  role         Role       @relation(fields: [roleId], references: [id])
+  permission   Permission @relation(fields: [permissionId], references: [id])
+  @@id([roleId, permissionId])
+}
+
+model User {
+  id       Int    @id @default(autoincrement())
+  tenantId Int?
+  email    String @unique
+  password String
+  name     String
+  roleId   Int
+  role     Role   @relation(fields: [roleId], references: [id])
+  avatar   String? // profile image
+  phone    String?
+  status   String? // e.g., active, inactive
+  department String?
+  startDate DateTime?
+  permissions Json? // array of permissions/roles
+  revenues Revenue[]
+  reservations Reservation[]
+  housekeepingTasks HousekeepingTask[] @relation("AssignedTasks")
+  expenses Expense[]
+  liabilities Liability[]
+  transactions Transaction[]
+  assets Asset[]
+  cashFlows CashFlow[]
+  invoices Invoice[] @relation("UserInvoices")
+  notifications Notification[] // relation to Notification
+  ownerEquities OwnerEquity[]
+}
+
+model Guest {
+  id        Int    @id @default(autoincrement())
+  tenantId Int?
+  name      String? // deprecated, keep for backward compatibility
+  firstName String
+  lastName  String
+  email     String?
+  phone     String?
+  address   String?
+  nationality String?
+  idType    String?
+  idNumber  String?
+  vip       Boolean? @default(false)
+  notes     String?
+  gender    String?
+  dateOfBirth DateTime?
+  company   String?
+  source    String? // direct, website, booking.com, etc
+  documents Json? // array of documents
+  stayHistory Json? // array of stays
+  preferences Json? // array of preferences
+  loyaltyPoints Int? @default(0)
+  createdAt DateTime @default(now())
+  updatedAt DateTime? @updatedAt
+  reservations Reservation[]
+  restaurantOrders RestaurantOrder[]
+}
+
+model RoomType {
+  id          Int      @id @default(autoincrement())
+  tenantId Int?
+  name        String 
+  description String?
+  rate        Float?
+  features    Json?  // array of features
+  baseRate    Float?
+  rooms       Room[]
+}
+
+model Room {
+  id          Int    @id @default(autoincrement())
+  tenantId Int?
+  number      String
+  type        String // deprecated, use roomTypeId instead
+  status      String
+  roomTypeId  Int?
+  roomType    RoomType? @relation(fields: [roomTypeId], references: [id])
+  rate        Float? // nightly rate
+  cleaningStatus String? // e.g., clean, dirty, cleaning
+  lastCleaned DateTime?
+  capacity    Json? // { adults: Int, children: Int }
+  features    Json? // array of features
+  currentGuest String? // name or id of current guest
+  maintenanceIssues Json? // array of maintenance issues
+  floor       Int?
+  housekeepingTasks HousekeepingTask[]
+  reservationId Int?
+  reservation Reservation? @relation(fields: [reservationId], references: [id])
+  orders RestaurantOrder[]
+}
+
+model Reservation {
+  id        Int    @id @default(autoincrement())
+  tenantId Int?
+  guestId   Int
+  userId    Int
+  checkIn   DateTime
+  checkOut  DateTime
+  status    String
+  total     Float
+  paymentStatus String?
+  paymentMethod String?
+  adults    Int?
+  children  Int?
+  source    String? // direct, website, etc
+  specialRequests String?
+  createdAt DateTime? @default(now())
+  updatedAt DateTime? @updatedAt
+  paymentHistory Json? // array of payment records
+  notes     Json? // array of notes
+  guest     Guest   @relation(fields: [guestId], references: [id])
+  rooms     Room[]
+  user      User    @relation(fields: [userId], references: [id])
+  revenues  Revenue[]
+  invoices  Invoice[] @relation("ReservationInvoices")
+}
+
+model HousekeepingTask {
+  id        Int    @id @default(autoincrement())
+  tenantId Int?
+  roomId    Int
+  assignedTo Int
+  description String
+  status    String
+  scheduledAt DateTime
+  type      String?
+  priority  String?
+  estimatedTime Int?
+  notes     String?
+  checkoutToday Boolean? @default(false)
+  created   DateTime? @default(now())
+  completed DateTime?
+  checklist Json? // array of checklist items
+  room      Room    @relation(fields: [roomId], references: [id])
+  user      User    @relation("AssignedTasks", fields: [assignedTo], references: [id])
+}
+
+model RestaurantOrder {
+  id        Int    @id @default(autoincrement())
+  tenantId Int?
+  guestId   Int?
+  items     String // JSON stringified array of MenuItem IDs and quantities
+  total     Float
+  status    String
+  createdAt DateTime @default(now())
+  guest     Guest?   @relation(fields: [guestId], references: [id])
+  tableId   Int?
+  table     RestaurantTable? @relation(fields: [tableId], references: [id])
+  roomId    Int?
+  room      Room? @relation(fields: [roomId], references: [id])
+  invoices  Invoice[] @relation("OrderInvoices")
+}
+
+model MenuItem {
+  id        Int    @id @default(autoincrement())
+  tenantId Int?
+  name      String
+  price     Float
+  category  String
+  available Boolean @default(true)
+  description String?
+}
+
+model RestaurantTable {
+  id              Int       @id @default(autoincrement())
+  tenantId Int?
+  number          Int       @unique
+  capacity        Int
+  status          String    @default("Available") // Available, Occupied, Reserved
+  currentOrderId  Int?
+  reservationTime DateTime?
+  lastOrderTime   DateTime?
+  orders          RestaurantOrder[]
+}
+
+model Revenue {
+  id            Int          @id @default(autoincrement())
+  tenantId Int?
+  date          DateTime     @default(now())
+  category      String      // e.g., "Room Revenue", "Food & Beverage", "Spa & Wellness"
+  amount        Float
+  paymentMethod String?
+  source        String?
+  notes         String?
+  description   String?
+  createdBy     Int
+  user          User         @relation(fields: [createdBy], references: [id])
+  reservationId Int?
+  reservation   Reservation? @relation(fields: [reservationId], references: [id])
+  createdAt     DateTime    @default(now())
+  updatedAt     DateTime    @updatedAt
+  
+  // New fields for project management
+  projectName   String?
+  clientName    String?
+  clientId      String?
+  projectType   String?
+  department    String?
+  teamMembers   Json?
+  projectManager String?
+  distribution  Json?
+  hrAllocation  Json?
+  trainerAllocation Json?
+  status        String?
+  progress      Int?
+  estimatedHours Int?
+}
+
+model Expense {
+  id            Int      @id @default(autoincrement())
+  tenantId Int?
+  date          DateTime @default(now())
+  category      String   // e.g., "Salaries & Wages", "Utilities", "Maintenance"
+  amount        Float
+  paymentMethod String?
+  description   String?
+  notes         String?
+  createdBy     Int
+  user          User     @relation(fields: [createdBy], references: [id])
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+}
+
+model Asset {
+  id          Int      @id @default(autoincrement())
+  tenantId Int?
+  date        DateTime @default(now())
+  category    String   // e.g., "Cash & Equivalents", "Property & Equipment"
+  value       Float
+  description String?
+  createdBy   Int
+  user        User     @relation(fields: [createdBy], references: [id])
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  assetType   String?  // e.g., Current, Fixed, Intangible
+  assetCode   String?
+  location    String?
+  acquisitionDate DateTime?
+  usefulLife  Int? // in months or years
+  depreciationMethod String?
+  salvageValue Float?
+  status      String? // active, disposed, under maintenance
+  notes       String?
+  paymentMethod String?
+}
+
+model Liability {
+  id          Int       @id @default(autoincrement())
+  tenantId Int?
+  date        DateTime  @default(now())
+  category    String    // e.g., "Accounts Payable", "Long-term Debt"
+  amount      Float
+  description String?
+  status      String    @default("active") // active, pending, paid, cancelled
+  dueDate     DateTime?
+  paymentMethod String?
+  notes       String?
+  createdBy   Int
+  user        User      @relation(fields: [createdBy], references: [id])
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+}
+
+model CashFlow {
+  id          Int      @id @default(autoincrement())
+  tenantId Int?
+  date        DateTime @default(now())
+  category    String   // e.g., "Operating Revenue", "Capital Expenditure"
+  type        String   // "OPERATING", "INVESTING", "FINANCING"
+  amount      Float
+  description String?
+  createdBy   Int
+  user        User     @relation(fields: [createdBy], references: [id])
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
+
+model Transaction {
+  id          Int      @id @default(autoincrement())
+  tenantId Int?
+  type        String   // income, expense, liability, transfer, etc.
+  amount      Float
+  date        DateTime @default(now())
+  referenceId Int?
+  description String?
+  createdBy   Int
+  user        User     @relation(fields: [createdBy], references: [id])
+}
+
+model Setting {
+  tenantId Int?
+  key   String @id
+  value Json
+}
+
+model Hotel {
+  id         Int      @id @default(autoincrement())
+  tenantId Int?
+  name       String
+  address    String
+  phone      String
+  email      String
+  website    String
+  timezone   String
+  currency   String
+  dateFormat String
+  timeFormat String
+  logo       String?
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+}
+
+model Invoice {
+  id                Int      @id @default(autoincrement())
+  tenantId Int?
+  number            String   @unique
+  type              String   // "reservation" or "restaurant"
+  reservationId     Int?
+  restaurantOrderId Int?
+  guestId           Int?
+  issuedTo          String?
+  issuedBy          Int
+  user              User     @relation("UserInvoices", fields: [issuedBy], references: [id])
+  date              DateTime @default(now())
+  dueDate           DateTime?
+  items             Json     // [{description, qty, unitPrice, total}]
+  subtotal          Float
+  tax               Float
+  total             Float
+  status            String   // "draft", "sent", "paid", "cancelled"
+  pdfUrl            String?
+  emailSent         Boolean  @default(false)
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+
+  reservation       Reservation?    @relation("ReservationInvoices", fields: [reservationId], references: [id])
+  restaurantOrder   RestaurantOrder? @relation("OrderInvoices", fields: [restaurantOrderId], references: [id])
+}
+
+model Notification {
+  id        Int      @id @default(autoincrement())
+  tenantId Int?
+  userId    Int
+  user      User     @relation(fields: [userId], references: [id])
+  type      String   // e.g., 'ota_reservation', 'system', etc
+  message   String
+  read      Boolean  @default(false)
+  createdAt DateTime @default(now())
+} 
+
+model BillingSettings {
+  id Int @id @default(autoincrement())
+  tenantId Int?
+  acceptedPaymentMethods Json
+  taxRate Float?
+  additionalFees Json?
+  invoicePrefix String?
+  invoiceFooter String?
+  currency String @default("PKR")
+}
+
+model OTASettings {
+  id Int @id @default(autoincrement())
+  tenantId Int?
+  enabled Boolean @default(false)
+  name String
+  apiKey String
+  hotelId String
+}
+
+model OwnerEquity {
+  id          Int      @id @default(autoincrement())
+  tenantId Int?
+  date        DateTime @default(now())
+  category    String   // e.g., "Capital", "Retained Earnings"
+  amount      Float
+  description String?
+  createdBy   Int
+  user        User     @relation(fields: [createdBy], references: [id])
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  equityType  String?
+  reference   String?
+  notes       String?
+  paymentMethod String?
+}
+
+model Category {
+  id          Int      @id @default(autoincrement())
+  tenantId Int?
+  name        String   @unique
+  type        String   // income, expense, liability, asset, equity
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
+
+model PaymentMethod {
+  id          Int      @id @default(autoincrement())
+  tenantId Int?
+  name        String   @unique
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
+
+model Subscription {
+  id          Int      @id @default(autoincrement())
+  tenantId Int?
+  type        String  
+  isActive    Boolean  @default(true)
+  startDate   DateTime
+  endDate     DateTime
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}

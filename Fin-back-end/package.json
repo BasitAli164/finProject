@@ -1,0 +1,96 @@
+{
+  "name": "hotel-management-system",
+  "version": "1.0.0",
+  "description": "Hotel Management System",
+  "main": "main.js",
+  "scripts": {
+    "start": "electron .",
+    "dev": "nodemon ./app.js",
+    "build": "cd ../frontend && pnpm build && cd ../backend && electron-builder",
+    "build:frontend": "cd ../frontend && pnpm build",
+    "build:electron": "electron-packager . hotel-management-system --platform=linux --arch=x64 --out=dist --overwrite --icon='./icons/icon.ico'",
+    "build:electron:win": "electron-packager . hotel-management-system --platform=win32 --arch=x64 --out=dist --overwrite --icon='./icons/icon.ico'",
+    "build:installer": "electron-builder --win --x64",
+    "postinstall": "prisma generate"
+  },
+  "keywords": [],
+  "author": "Netbots",
+  "license": "ISC",
+  "dependencies": {
+    "@prisma/client": "^6.16.3",
+    "axios": "^1.9.0",
+    "bcryptjs": "^3.0.2",
+    "cors": "^2.8.5",
+    "dotenv": "^16.5.0",
+    "express": "^5.1.0",
+    "jsonwebtoken": "^9.0.2",
+    "nodemailer": "^7.0.3",
+    "pdfkit": "^0.17.1",
+    "socket.io": "^4.8.1",
+    "socket.io-client": "^4.8.1",
+    "uuid": "^11.1.0",
+    "xml2js": "^0.6.2",
+    "yup": "^1.6.1"
+  },
+  "prisma": {
+    "seed": "node prisma/seed.js"
+  },
+  "build": {
+    "appId": "com.netbots.hms",
+    "productName": "Hotel Management System",
+    "files": [
+      "**/*",
+      "../frontend/out/**/*",
+      "node_modules/@prisma/**",
+      "node_modules/.prisma/**",
+      "node_modules/fast-json-stringify/**/*",
+      "node_modules/**/*",
+      "prisma/**"
+    ],
+    "extraResources": [
+      {
+        "from": "../frontend/out/",
+        "to": "frontend/out",
+        "filter": [
+          "**/*"
+        ]
+      },
+      {
+        "from": "node_modules/@prisma/client",
+        "to": "node_modules/@prisma/client"
+      },
+      {
+        "from": "node_modules/.prisma",
+        "to": "node_modules/.prisma"
+      },
+      {
+        "from": ".env",
+        "to": ".env"
+      }
+    ],
+    "directories": {
+      "output": "dist"
+    },
+    "asarUnpack": [
+      "node_modules/**/build/**/*",
+      "node_modules/**/lib/**/*",
+      "node_modules/.prisma/**",
+      "node_modules/@prisma/client/**"
+    ],
+    "win": {
+      "target": "nsis",
+      "icon": "icons/HMS_logo.png",
+      "signAndEditExecutable": false
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true
+    }
+  },
+  "devDependencies": {
+    "electron": "^36.7.1",
+    "electron-builder": "^26.0.12",
+    "nodemon": "^3.1.10",
+    "prisma": "^6.16.3"
+  }
+}
